@@ -9,7 +9,7 @@ every section header at the same height (DY < 0.6pt) with the same
 line count per section. Requires: pip install pymupdf
 """
 import sys
-import fitz
+import pymupdf
 
 DEFAULT_HEADERS = [
     "SUMMARY",
@@ -24,7 +24,7 @@ DEFAULT_HEADERS = [
 
 
 def analyze(path):
-    d = fitz.open(path)
+    d = pymupdf.open(path)
     assert len(d) == 1, f"{path} has {len(d)} pages, expected 1"
     lines = []
     for b in d[0].get_text("dict")["blocks"]:

@@ -4,6 +4,21 @@ All notable changes to ApplyForge. Versions follow semver: `vMAJOR.MINOR.PATCH`.
 
 ---
 
+## v2.12.1 — 2026-12-01
+
+Error sweep: no open issues, no Dependabot alerts, no failing runs.
+Three fixes from the sweep:
+
+### Fixed
+- **`compare_layout.py`: deprecated `import fitz` removed.** PyMuPDF
+  warns on every run that the `fitz` API will be removed; the script
+  now uses `import pymupdf` (`pymupdf.open`). Same behavior, no warning.
+- **`.gitignore`: `__pycache__/` and `*.pyc` added.** Bytecode caches
+  were untracked and polluting `git status`.
+- **Repo description corrected (GitHub): "up to 75 jobs/day" → "up to
+  50 jobs/day".** The 75/day ceiling was superseded by the MAX 25–50/day
+  rule on 2026-11-12.
+
 ## v2.12.0 — 2026-11-19
 
 Work history must match skills at 100%: the Experience warning is now a

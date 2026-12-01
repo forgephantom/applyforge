@@ -2,6 +2,8 @@ node_modules/
 *.docx
 *.pdf
 .DS_Store
+__pycache__/
+*.pyc
 # Personal resume data - NEVER push to GitHub
 baseline/
 jobs/
