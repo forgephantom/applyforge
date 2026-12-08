@@ -4,6 +4,23 @@ All notable changes to ApplyForge. Versions follow semver: `vMAJOR.MINOR.PATCH`.
 
 ---
 
+## v2.12.2 — 2026-12-08
+
+100% JD skill coverage in BOTH the Skills section and the work-experience bullets, enforced by construction — plus a token-efficient review loop.
+
+### Changed
+- **Triple gate (`ats_score.py`).** Submission now requires overall 10/10 AND Skills 10/10 AND Experience 10/10 on all non-omitted skills. v2.12.0 gated overall + Experience only, so a skill present in Experience but missing from the Skills section still passed — the new gate fails it, naming the exact skill and where it is missing. A skill present in Skills but missing from Experience fails the same way (as before).
+- **Experience is measured on bullet lines only (`ats_score.py`).** Employer header, role-title, and date lines no longer count as Experience evidence — a skill term sitting in a job title (e.g. "Capacity Manager") can no longer pass the Experience check. Only bullet text counts.
+- **Per-skill employer attribution (`ats_score.py`).** The score JSON now records `experience_employers` for every skill — which employer(s) evidence it — so the coverage map names the employer from the measured JSON, never from judgment. New JSON fields: `missing_skills_section`, `missing_experience`, `experience_only`. The human report prints the employer(s) per skill and a per-skill FAIL line naming exactly what is missing.
+
+### Added
+- **Shared review-context pack (`review_context.py`, new).** Loads the JD + resume ONCE (plain script, zero LLM tokens) and writes `review_context.json`: full JD text, resume text, sections, top-10 list, measured score, and one minimal brief per agent. Every review agent works from its brief only and outputs a short structured verdict (score, vote, fixes with line numbers, 150 tokens max). Measured on the Tesla Diagnostics packet: new loop 9,322 tokens vs old loop 113,008 tokens (2 rounds × 7 reviewers re-reading skill + JD + resume) — 103,686 tokens saved, ~12× fewer. No reviewer dropped, no gate weakened.
+- **Role fetcher + skills fetcher (review loop, Step 0).** Two named agents join the pipeline: the role fetcher fetches the live posting into `JD.md` (URL only, never reads the resume); the skills fetcher extracts the JD's top-10 technical skills into `top10.json` (JD text only, JSON output only, never reads the resume). Neither existed in the repo before; both work off the shared pack.
+- **Grammar pass (review loop).** A mechanical grammar agent runs in parallel with Review F on the resume text from the pack (line number + corrected line, or CLEAN). It does not vote interview; the seven votes stand.
+
+### Docs
+- `skills/jd-resume-review-loop/SKILL.md` updated to the triple gate, the shared-context protocol, Step 0 fetchers, and the grammar pass. README and HOW_TO_RUN_MUSE.md gate lines updated.
+
 ## v2.12.1 — 2026-12-01
 
 Error sweep: no open issues, no Dependabot alerts, no failing runs.

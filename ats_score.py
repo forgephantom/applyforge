@@ -32,7 +32,10 @@ Inputs:
 What it computes (three numbers, all x/10):
     overall     skill appears anywhere in the extracted resume text
     skills      skill appears in the Skills section
-    experience  skill appears in an Experience bullet (in context)
+    experience  skill appears in an Experience bullet (bullet lines
+                only — employer header, role-title, and date lines do
+                not count). Each skill also records which employer(s)
+                evidence it, so the coverage map names the employer.
 
 Matching: case-insensitive exact-phrase match with word boundaries, an
 optional plural "s" on the final word, and hyphen-insensitive matching
@@ -40,11 +43,16 @@ optional plural "s" on the final word, and hyphen-insensitive matching
 Aliases and the SYNONYMS map below count as the skill.
 
 Gate (see skills/jd-resume-review-loop/SKILL.md):
-    exit 0  overall AND Experience are 10/10 on every scored skill — the
-            submission gate passes. Work history must match skills at
-            100%, not just the Skills list.
-    exit 1  overall or Experience is below 10/10 on the scored skills —
-            the gate FAILS. First rewrite bullets to surface real
+    exit 0  overall AND Skills AND Experience are 10/10 on every scored
+            skill — the submission gate passes. A skill must be present
+            in BOTH the Skills section and at least one Experience
+            bullet, at a named employer. Work history must match skills
+            at 100%, not just the Skills list.
+    exit 1  overall, Skills, or Experience is below 10/10 on the
+            scored skills — the gate FAILS. The report names each
+            failing skill and exactly where it is missing (Skills
+            section, Experience bullets, or both) so the rewrite can
+            target it. First rewrite bullets to surface real
             experience the candidate has; never fabricate a skill into
             a bullet.
     Honest omissions: a top-10 skill with genuinely no honest Experience
@@ -212,6 +220,78 @@ def split_sections(text):
     return sections
 
 
+# Bullet markers as rendered by pdftotext from the docx bullet style.
+BULLET_MARKERS = ("●", "•", "·", "-", "*")
+
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+DATE_RANGE_RE = re.compile(
+    r"^(" + "|".join(_MONTHS) + r")\s+\d{4}\s*-\s*(Present|(" +
+    "|".join(_MONTHS) + r")\s+\d{4})$", re.IGNORECASE)
+
+
+def _is_bullet_line(line):
+    return line.lstrip().startswith(BULLET_MARKERS)
+
+
+def _next_nonblank(lines, i):
+    while i < len(lines):
+        if lines[i].strip():
+            return lines[i].strip()
+        i += 1
+    return ""
+
+
+def parse_experience_blocks(exp_text):
+    """Split the Experience section into employer blocks.
+
+    Returns a list of {"employer": str, "bullets": [str, ...]}. An
+    employer block starts at a jobline ("Company | Location") followed
+    by a date-range line ("Dec 2025 - Present"); the role-title line
+    after it is header, not bullet text. A bullet starts at a bullet
+    marker; following non-bullet, non-jobline lines are its
+    continuation. Header, title, and date lines never count as
+    Experience evidence — only bullet text does.
+
+    If no jobline is found, falls back to a single block with employer
+    "(unparsed)" holding every bullet line found, so older layouts
+    still score instead of crashing.
+    """
+    lines = exp_text.splitlines()
+    blocks = []
+    current = None
+    seen_bullet = False
+    for i, raw in enumerate(lines):
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        is_jobline = (
+            " | " in stripped
+            and DATE_RANGE_RE.match(_next_nonblank(lines, i + 1))
+        )
+        if is_jobline:
+            employer = stripped.split(" | ", 1)[0].strip()
+            current = {"employer": employer, "bullets": []}
+            blocks.append(current)
+            seen_bullet = False
+            continue
+        if current is None:
+            continue
+        if _is_bullet_line(stripped):
+            current["bullets"].append(stripped)
+            seen_bullet = True
+        elif seen_bullet:
+            # Wrapped continuation of the open bullet.
+            current["bullets"][-1] += " " + stripped
+        # Else: date line or role-title line before the first bullet —
+        # header, not evidence; skip.
+    if not blocks:
+        bullets = [line.strip() for line in lines if _is_bullet_line(line.strip())]
+        if bullets:
+            blocks = [{"employer": "(unparsed)", "bullets": bullets}]
+    return blocks
+
+
 def score(jd_text, resume_text, sections, skills):
     jd_norm = normalize(jd_text)
     jd_no_hyphen = jd_norm.replace("-", "")
@@ -219,14 +299,22 @@ def score(jd_text, resume_text, sections, skills):
     full_no_hyphen = full_norm.replace("-", "")
     skills_norm = normalize(sections["skills"])
     skills_no_hyphen = skills_norm.replace("-", "")
-    exp_norm = normalize(sections["experience"])
-    exp_no_hyphen = exp_norm.replace("-", "")
+
+    # Experience evidence comes from bullet lines only, grouped by
+    # employer. Header, role-title, and date lines never count.
+    blocks = parse_experience_blocks(sections["experience"])
+    block_texts = []
+    for block in blocks:
+        joined = normalize(" ".join(block["bullets"]))
+        block_texts.append((block["employer"], joined,
+                            joined.replace("-", "")))
 
     per_skill = []
     for skill in skills:
         name, terms = expand_terms(skill)
         matched_term = None
-        in_overall = in_skills = in_exp = False
+        in_overall = in_skills = False
+        employers = []
         for term in terms:
             if match_in(term, full_norm, full_no_hyphen):
                 in_overall = True
@@ -234,9 +322,14 @@ def score(jd_text, resume_text, sections, skills):
             if match_in(term, skills_norm, skills_no_hyphen):
                 in_skills = True
                 matched_term = matched_term or term
-            if match_in(term, exp_norm, exp_no_hyphen):
-                in_exp = True
-                matched_term = matched_term or term
+        for employer, text, text_no_hyphen in block_texts:
+            for term in terms:
+                if match_in(term, text, text_no_hyphen):
+                    if employer not in employers:
+                        employers.append(employer)
+                    matched_term = matched_term or term
+                    break
+        in_exp = bool(employers)
         in_jd = any(match_in(t, jd_norm, jd_no_hyphen) for t in terms)
         per_skill.append({
             "skill": name,
@@ -245,7 +338,9 @@ def score(jd_text, resume_text, sections, skills):
             "overall": in_overall,
             "skills_section": in_skills,
             "experience": in_exp,
+            "experience_employers": employers,
             "skills_only": in_skills and not in_exp,
+            "experience_only": in_exp and not in_skills,
         })
     return per_skill
 
@@ -310,7 +405,12 @@ def main():
     n_skills = sum(1 for s in per_skill if s["skills_section"])
     n_exp = sum(1 for s in per_skill if s["experience"])
     missing = [s["skill"] for s in per_skill if not s["overall"]]
+    missing_skills = [s["skill"] for s in per_skill
+                      if not s["skills_section"]]
+    missing_exp = [s["skill"] for s in per_skill if not s["experience"]]
     skills_only = [s["skill"] for s in per_skill if s["skills_only"]]
+    experience_only = [s["skill"] for s in per_skill
+                       if s["experience_only"]]
     not_in_jd = [s["skill"] for s in per_skill if not s["in_jd"]]
 
     result = {
@@ -324,7 +424,10 @@ def main():
         "skills_section": {"matched": n_skills, "total": total},
         "experience": {"matched": n_exp, "total": total},
         "missing_overall": missing,
+        "missing_skills_section": missing_skills,
+        "missing_experience": missing_exp,
         "skills_only": skills_only,
+        "experience_only": experience_only,
         "not_in_jd": not_in_jd,
         "per_skill": per_skill,
     }
@@ -339,10 +442,13 @@ def main():
     print(f"  Experience bullets:           {n_exp}/{total}")
     for s in per_skill:
         mark = lambda b: "Y" if b else "-"
+        at = ("  (at: " + ", ".join(s["experience_employers"]) + ")"
+              if s["experience_employers"] else "")
         print(f"    [{mark(s['overall'])}{mark(s['skills_section'])}"
               f"{mark(s['experience'])}] {s['skill']}"
               + (f"  (matched: {s['matched_term']})"
-                 if s["matched_term"] and s["matched_term"] != s["skill"] else ""))
+                 if s["matched_term"] and s["matched_term"] != s["skill"] else "")
+              + at)
     print("  (columns: Overall / Skills / Experience)")
     if omissions:
         for o in omissions:
@@ -350,27 +456,48 @@ def main():
                   f"{o['skill']} — {o['omission_reason']}")
     if missing:
         print(f"  MISSING overall: {', '.join(missing)}")
+    if missing_skills:
+        print(f"  MISSING from Skills section: {', '.join(missing_skills)}")
+    if missing_exp:
+        print(f"  MISSING from Experience bullets: {', '.join(missing_exp)}")
     if skills_only:
         print(f"  SKILLS-ONLY (no Experience evidence): {', '.join(skills_only)}")
+    if experience_only:
+        print(f"  EXPERIENCE-ONLY (no Skills section entry): "
+              f"{', '.join(experience_only)}")
     if not_in_jd:
         print(f"  WARNING: listed skill(s) not found in the JD text: "
               f"{', '.join(not_in_jd)}")
-    if n_overall < total or n_exp < total:
+    if n_overall < total or n_skills < total or n_exp < total:
         failed = []
         if n_overall < total:
             failed.append(f"overall {n_overall}/{total}")
+        if n_skills < total:
+            failed.append(f"Skills {n_skills}/{total}")
         if n_exp < total:
             failed.append(f"Experience {n_exp}/{total}")
-        print(f"  GATE FAILED: {' and '.join(failed)} < {total}/{total}. "
-              "First rewrite bullets to surface real experience; a skill "
+        print(f"  GATE FAILED: {' and '.join(failed)} < {total}/{total}.")
+        for s in per_skill:
+            gaps = []
+            if not s["overall"]:
+                gaps.append("missing everywhere")
+            else:
+                if not s["skills_section"]:
+                    gaps.append("missing from Skills section")
+                if not s["experience"]:
+                    gaps.append("missing from Experience bullets "
+                                "(no employer)")
+            if gaps:
+                print(f"    FAIL: {s['skill']} — {'; '.join(gaps)}")
+        print("  First rewrite bullets to surface real experience; a skill "
               "with genuinely no honest Experience evidence is recorded "
               "as an honest omission with a reason — never fabricated "
               "into a bullet.")
         sys.exit(1)
     omitted_note = (f" ({len(omissions)} documented omission(s))"
                     if omissions else "")
-    print(f"  GATE PASSED: overall and Experience {total}/{total} on all "
-          f"scored skills{omitted_note}.")
+    print(f"  GATE PASSED: overall, Skills, and Experience {total}/{total} "
+          f"on all scored skills{omitted_note}.")
     sys.exit(0)
 
 

@@ -45,7 +45,7 @@ pinned toolchain, PDF conversion, and layout verification on its own.
   mode: 4-reviewer parallel pass, ship at avg >= 8.5 with no hard
   fails), measures the JD top-10 coverage with the **computed ATS
   score** (`python3 ats_score.py --jd JD.md --pdf Resume.pdf --skills
-  top10.json --out ats_score.json`, gate: overall and Experience 10/10
+  top10.json --out ats_score.json`, gate: overall, Skills, and Experience 10/10
   on all non-omitted skills, score JSON filed in the packet), builds
   with `node build_resume.js`, converts with
   `soffice --headless --convert-to pdf`, and verifies with
