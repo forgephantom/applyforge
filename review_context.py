@@ -70,20 +70,10 @@ ROLE_PROMPTS = {
     "technical": "Check technical credibility, depth, and terminology in Skills + Experience against the top-10 list. Output: score, vote, and wrong or thin lines with line numbers.",
     "executive": "Six-second test on title + Summary + first two bullets. Output: score, vote, and the one-line pitch plus what is unclear.",
     "hr": "Check timeline, title-scope consistency, and level fit from the header lines. Output: score, vote, and each flag with its line.",
-    "ai_voice": "Scan the resume text for banned words, em dashes, semicolons, smart quotes, and machine phrasing. Output: score, vote, and each hit with line + plain replacement.",
+    "ai_voice": "Scan the resume text for em dashes, semicolons, smart quotes, and machine phrasing. The banned-word scan is mechanical (resume_rules_check.py, Step 2.5) and its failures were fixed before this review. Output: score, vote, and each hit with line + plain replacement.",
     "company_lens": "For each top-10 skill, quote the exact Experience bullet that proves it, or name it as a gap. Output: score, vote, and gaps.",
     "grammar": "Mechanical grammar pass on the resume text. Output: each fix as line number + corrected line, or the word CLEAN. No vote.",
 }
-
-# Banned words (from skills/jd-resume-review-loop/SKILL.md). The AI-voice
-# brief carries this list so the agent never re-reads the skill file.
-BANNED_WORDS = [
-    "leverage", "utilize", "spearheaded", "orchestrated", "delve",
-    "robust", "seamless", "cutting-edge", "innovative", "dynamic",
-    "holistic", "synergy", "foster", "pivotal", "streamline", "empower",
-    "passionate", "results-driven", "detail-oriented",
-    "proven track record", "responsible for", "adept at", "well-versed",
-]
 
 # Terse-output cap: each agent's verdict may be at most this many tokens
 # (~600 characters). Fixes reference line numbers; no re-quoting.
@@ -164,8 +154,10 @@ def build_briefs(jd_text, resume_text, sections, skills, score):
         "executive": head + "\n\n" + sections.get("summary", "").strip()
                      + "\n\n" + first_bullets,
         "hr": hr_text,
-        "ai_voice": ("BANNED WORDS: " + ", ".join(BANNED_WORDS)
-                     + "\n\nRESUME TEXT:\n" + resume_text),
+        "ai_voice": ("The banned-word scan is mechanical "
+                     "(resume_rules_check.py, Step 2.5); its failures were "
+                     "fixed before this review. Judge voice, rhythm, and "
+                     "hedged claims only.\n\nRESUME TEXT:\n" + resume_text),
         "company_lens": top10_text + "\n\n" + bullet_text,
         "grammar": resume_text,
     }

@@ -116,6 +116,15 @@ pinned toolchain, PDF conversion, and layout verification on its own.
   parallel review passes + interview vote, build, verify, form fill.
 - **Honesty gate:** role titles, employers, dates, metrics, and skills must
   be real and defensible. Disputed numbers are stripped, never shipped.
+- **Strong verbs + resume rules (v2.12.5):** every bullet opens with a
+  strong action verb (lists in `skills/jd-resume-review-loop/SKILL.md`,
+  enforced mechanically, never stored in the repo); the resume rules in
+  the same skill are checked mechanically by
+  `resume_rules_check.py --pdf <draft>.pdf --jd JD.md` on every build
+  before the seven reviews — Section 1, 2, 5, 6, 7, 8, 9, 10, 11, 12,
+  13, 14 failures block the build and the flagged lines are rewritten
+  first; Section 3/4/15 items are flags for the reviewers. The check
+  runs again on the final PDF.
 - **Screening-answer truth check (hard, 2026-10-09):** when a form asks a
   required "experience with X" question, cross-check the answer against the
   tailored resume's ACTUAL content before answering. If the resume has zero
@@ -173,6 +182,6 @@ Base resume (uploaded once, kept private)
 
 **Content and layout are separated.** `Resume_Section_Spec.md` governs *what*
 to write (8 fixed sections, bullet template, ban list: plain hyphens only,
-no em dashes, no buzzwords like leverage/seamless/robust).
+no em dashes, no AI bluff words).
 `build_resume.js` governs *how it looks*. Muse edits strings, never sizes
 or spacing.

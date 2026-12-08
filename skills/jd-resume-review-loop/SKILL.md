@@ -1,6 +1,6 @@
 ---
 name: "jd-resume-review-loop"
-description: "Tailor the base resume to a job description through a fast-apply review loop (computed ATS score via ats_score.py gates every build: overall, Skills, and Experience 10/10 required (hard gates), Skills + Experience presence machine-measured per skill with employer attribution; one shared review-context pack per build keeps reviewer token use down; early exit at 90%+ top-10 keyword coverage; otherwise six reviewers in parallel plus company lens and a final interview vote; volume mode uses a lighter 4-reviewer parallel pass), then render the final one-page PDF/DOCX. Use for EVERY job-application resume build, no exceptions."
+description: "Tailor the base resume to a job description through a fast-apply review loop (computed ATS score via ats_score.py gates every build: overall, Skills, and Experience 10/10 required (hard gates), Skills + Experience presence machine-measured per skill with employer attribution; mechanical resume-rules check via resume_rules_check.py runs on every build before the reviews — Section 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 failures block, Section 3/4/15 items are flags; strong-verb lists govern every bullet opener; one shared review-context pack per build keeps reviewer token use down; early exit at 90%+ top-10 keyword coverage; otherwise six reviewers in parallel plus company lens and a final interview vote; volume mode uses a lighter 4-reviewer parallel pass), then render the final one-page PDF/DOCX. Use for EVERY job-application resume build, no exceptions."
 ---
 
 # JD Resume Review Loop
@@ -39,9 +39,29 @@ INSTANT DRIVE MIRROR (v2.12.3, binding): the Drive mirror is one command, never 
 - MISSING SKILLS (user-set 2026-10-03): a top-10 JD skill missing from the resume gets added when the user attests the experience or it anchors to an existing bullet, attributed to the employer where gained. Every such addition goes in the "Confirm before applying" list. When the Experience gate fails, first rewrite bullets to surface real experience the candidate has; only a skill with genuinely no honest Experience evidence becomes an honest omission (`top10.json` entry with a reason) — never fabricated into a bullet.
 - ROLE MATCH (user-set 2026-10-03): the resume headline title mirrors the JD's role name 100% (existing title rule). Employer job titles in the Experience section are NEVER changed — they are the titles actually held. Background checks verify titles; the truth boundary holds.
 - ITERATE UNTIL PASS (user-set 2026-10-03, binding): run the ATS-scanner, recruiter, and hiring-manager analyses in rounds. Anything any of the three flags as missed sends the draft back for a targeted rewrite, then re-scan. Repeat until all three pass or 5 full rounds are done. If gaps remain after round 5, ship the best version and show the user exactly what still misses and which reviewer flagged it. FAST APPLY (v2.8.3): in volume mode, at most 1 rewrite round total — ship if the average is >= 8.5 with no hard fails.
-- Writing style: plain and smart. No AI buzzwords, no em dashes, no semicolons, no smart quotes. Banned words: leverage, utilize, spearheaded, orchestrated, delve, robust, seamless, cutting-edge, innovative, dynamic, holistic, synergy, foster, pivotal, streamline, empower, passionate, results-driven, detail-oriented, proven track record, responsible for, adept at, well-versed. Prefer plain verbs: built, ran, fixed, cut, moved, wrote, led, set up, migrated, owned. Commas and short sentences. Vary bullet openers; no more than two bullets starting with the same verb.
+- Writing style: plain and smart. No AI buzzwords, no em dashes, no semicolons, no smart quotes. Every bullet opens with a strong action verb where the meaning fits (see Strong verbs). All wording must pass the resume rules (see Resume rules), checked mechanically by `resume_rules_check.py` on every build before the seven reviews — Section 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 failures block the build, Section 3/4/15 items are flags for the reviewers. Commas and short sentences. Vary bullet openers; no more than two bullets starting with the same verb.
 - Every addition not in the base resume goes in a "Confirm before applying" list shown to the user.
 - Match target: 100% of the JD's must-have skills/responsibilities and 90%+ of nice-to-haves, in context (Skills section plus at least one Experience bullet per must-have), using the JD's exact wording. Score every review against a written checklist.
+
+## Strong verbs (v2.12.5 — user-set 2026-12-08, binding for EVERY resume)
+
+Every Experience bullet opens with a strong action verb where the meaning fits, and carries an honest quantified result where one exists (at least 70% of bullets carry a metric). The verb lists are enforced mechanically by `resume_rules_check.py` (Step 2.5): the checker verifies each bullet's opening verb against the lists, flags any bullet that opens outside them, and flags any verb opening more than two bullets. The lists themselves are the user's private logic — they live outside this repo and are never stored here, so no reviewer re-checks them by hand. Carry numbers with strong nouns and use %, $, hours, counts, time, rank, or scale as the number format.
+
+## Resume rules (v2.12.5 — user-set 2026-12-08, binding for EVERY resume)
+
+The resume rules are enforced mechanically by `resume_rules_check.py` on every build (Step 2.5), before the seven reviews. The rule text is the user's private logic — it lives outside this repo and is never stored here. The checker enforces it by one-way hashed term lists (`resume_rules_hashes.json`), so no rule word or phrase appears in the repo, in the checker, or in the checker's output. A hit reports only the section number, the line number, and the resume's own line text.
+
+The rules are organized in sections:
+
+- Sections 1, 2, 5, 6, 7, 8, 10, 11, 12: banned terms (whole words, all forms). A hit is a FAILURE and blocks the build.
+- Section 9: banned as a bullet opener (allowed mid-sentence). A hit at the start of a bullet is a FAILURE.
+- Section 13: banned except in a specific technical context; the allowed term must appear in the same bullet or sentence. A hit outside its context is a FAILURE.
+- Section 14: banned unless the JD uses the exact word. A hit the JD does not use is a FAILURE.
+- Section 3: sentence patterns to avoid (flagged, not failures).
+- Section 4: punctuation, symbols, and hidden characters (flagged, not failures).
+- Section 15: matching rules — long runs copied from the JD, bullets without a number, the same verb opening more than two bullets, the same keyword in more than three bullets, a summary longer than three lines, and absolute claims unless measured and true (flagged, not failures).
+
+Matching: case-insensitive, whole words only, all forms (-s, -ed, -ing, -ly). Scope is the Summary and Work Experience. No reviewer re-checks the rule lists by hand; Review F still owns the judgment the script cannot make (see Step 4).
 
 ## Workflow
 
@@ -64,8 +84,11 @@ Editable: the resume title (headline under the name), Summary, Skills, Experienc
 Example: "Senior Site Reliability Engineer  •  Production Reliability & Scale". If a posting's title is vague or unusable, fall back to "Software Engineer  •  <lane descriptor>". Never use the Capacity/FinOps descriptor on a non-capacity lane: a FinOps-flavored subtitle on an SRE resume mispositions the candidate. Target lanes come from the user's `config.yaml` (`target_lanes` in `config.example.yaml`); the descriptors above cover the common infrastructure lanes — for a lane not listed, write a descriptor in the same "<discipline> & <scope>" shape.
 SUMMARY RULE: the first line must state years of experience, the lane identity, and the single strongest attested scale or outcome fact for that lane. No generic openers.
 
+### Step 2.5: Mechanical rules check (v2.12.5)
+Before any review runs, run the mechanical checker on Draft 1: `python3 resume_rules_check.py --pdf <draft>.pdf --jd JD.md` from the repo root (plain script, zero LLM tokens; `--text` accepts a plain-text resume instead of a PDF). It reports rule hits by section with line numbers: Sections 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 are FAILURES — any failure blocks the build and the flagged lines must be rewritten before the seven reviews run. Section 3/4/15 items are FLAGS — they go to the reviewers as rewrite guidance, they do not block. The check runs on every build and again on the final PDF; a packet with an unrun or failing checker step is incomplete. `resume_rules_check.py` is the enforcement for the Strong verbs and Resume rules sections above — no reviewer re-checks those lists by hand.
+
 ### Step 3: Early-exit check (v2.8.3)
-Before any review runs, run the computed score on Draft 1: `python3 ats_score.py --jd JD.md --pdf <draft>.pdf --skills top10.json`. Does it already cover 90%+ of the JD's top-10 keywords (in context — Skills section plus at least one Experience bullet each), with no red flags (no banned words, no AI phrasing, no timeline/title/level issues, no duty-only bullets)? If yes, skip to Step 9 (Deliver). Never review for the sake of reviewing. The early exit skips review rounds only — the submission gate (overall, Skills, and Experience 10/10 on all non-omitted skills; omissions documented in `top10.json` with a reason) still applies before anything ships.
+Before any review runs, run the computed score on Draft 1: `python3 ats_score.py --jd JD.md --pdf <draft>.pdf --skills top10.json`. Does it already cover 90%+ of the JD's top-10 keywords (in context — Skills section plus at least one Experience bullet each), with no red flags (no banned words, no AI phrasing, no timeline/title/level issues, no duty-only bullets)? If yes, skip to Step 9 (Deliver). Never review for the sake of reviewing. The early exit skips review rounds only — the submission gate (overall, Skills, and Experience 10/10 on all non-omitted skills; omissions documented in `top10.json` with a reason) still applies before anything ships. The mechanical rules check (Step 2.5) must also pass — zero Section 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 failures — before the early exit is taken.
 
 ### Step 4: Parallel reviews A–F (standard mode)
 Reviews A–F run IN PARALLEL on Draft 1 — never one after another. Each reviewer receives ONLY its brief from `review_context.json` plus its one-line role prompt — never the source files, never the full skill. Each outputs a short structured verdict only: score out of 10, vote, and concrete fixes with line numbers (150 tokens max). Each reviewer scores out of 10 and lists exactly what to fix.
@@ -92,8 +115,8 @@ Output briefly: timeline check (gaps, overlaps, short stints — anything needin
 
 #### Review F (AI-voice / buzzword detector — added 2026-09-30)
 One job: make sure no machine wrote this resume. Output briefly:
-- Banned-word scan: check every word against the banned list in this skill; list each hit with its line and a plain replacement.
-- AI-phrasing scan: em dashes, semicolons, smart quotes; "not only X but also Y"; triple parallelisms ("built, scaled, and optimized"); "furthermore / moreover / additionally"; "in today's fast-paced"; uniform bullet rhythm (every bullet the same length and structure); vague intensifiers ("very", "extremely", "highly", "significantly" without a number); hedged claims ("helped with", "assisted in", "involved in").
+- Banned-word scan: `resume_rules_check.py` already ran on the draft (Step 2.5) and its Section 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 failures were fixed before this review; re-check only the lines changed since that run, listing each hit with its line and a plain replacement. Review F still owns the judgment the script cannot make: AI phrasing, uniform bullet rhythm, vague intensifiers without a number, hedged claims, and whether the text reads like a human engineer wrote it.
+- AI-phrasing scan: em dashes, semicolons, smart quotes; "not only X but also Y"; triple parallelisms; transitional filler openers; cliche sentence openers; uniform bullet rhythm (every bullet the same length and structure); vague intensifiers without a number; hedged claims (duty-only phrasing that states participation without an outcome).
 - Voice check: does it read like a human engineer wrote it? Flag any sentence that reads machine-generated, and rewrite it plain.
 - Verdict: pass or fail with the specific flags; score out of 10. Any AI-sounding phrase, em dash, triple parallelism, or hedged fluff FAILS the application — the flagged lines must be rewritten in plain human writing before the resume ships or the form submits, no exceptions.
 
@@ -120,7 +143,7 @@ All seven reviewers vote "interview" or "no interview", each with a one-line rea
 When the hour or day is behind target, use the lighter path instead of Steps 4–7: a 4-reviewer parallel pass (ATS, hiring manager, peer, AI-voice) + at most 1 rewrite round. Ship if the average score is >= 8.5 with no hard fails (any red flag, banned word, AI phrasing, invented fact, duty-only bullet, or failed layout MATCH). The company-lens review and interview vote still run. Volume mode trades rounds for speed — never for invented facts, AI voice, or a skipped layout check.
 
 ### Step 9: Deliver
-1. Show the user a short review summary: all seven scores before and after, the interview vote, the computed ATS score (overall / Skills / Experience from `ats_score.py`), the honest omissions (if any, with reasons), top 3 changes, and the "Confirm before applying" list.
+1. Show the user a short review summary: all seven scores before and after, the interview vote, the computed ATS score (overall / Skills / Experience from `ats_score.py`), the `resume_rules_check.py` result (Section 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 failures fixed, Section 3/4/15 flags outstanding), the honest omissions (if any, with reasons), top 3 changes, and the "Confirm before applying" list.
 2. Show the final resume.
 3. Render the final one-page PDF/DOCX through the `~/workspace/resume-tailor/` pipeline, verify layout MATCH, place in the role folder, then mirror to Drive with `python3 mirror_packet.py --packet <role folder> --company <Company> --role-folder <YYYY-MM-DD>_<Role-Slug>` and require exit 0 (verified, md5 match) before calling the build done. Run the same command again at submission confirmation, with `--tracker-row '{...}'` so the tracker row lands in the same step. Save ONLY the final version. The packet folder must contain `ats_score.json` (the computed score) and `top10.json` (the JD top-10 skills list, with aliases and any honest omissions with reasons), and `APPLICATION_FORM.md` must record the computed score plus any honest omissions with their reasons — a packet with no recorded score is incomplete.
 
@@ -130,6 +153,8 @@ When the hour or day is behind target, use the lighter path instead of Steps 4�
 - Every addition listed under "Confirm before applying".
 - 100% of must-haves appear in context, not as a keyword dump.
 - `ats_score.py` ran on the final PDF and the gate passed (overall, Skills, and Experience 10/10 on all non-omitted skills, with an employer named for each skill); `ats_score.json` and `top10.json` are in the packet folder, and any honest omissions with reasons are listed in `APPLICATION_FORM.md`.
+- `resume_rules_check.py` passed on the final PDF (zero Section 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 failures); no em dashes, no semicolons.
+- Every bullet opens with a strong action verb; no verb opens more than 2 bullets.
 - Reads human: no banned words, no em dashes, no semicolons.
 - Strong, varied verb openers; length at or under the base; one page; MATCH verified.
 - All seven reviewers voted "interview". Any score below 10 or any dissent is shown to the user with the reason.

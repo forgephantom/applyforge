@@ -554,6 +554,15 @@ score is >= 8.5 with no hard fails.
    Experience bullet each) and has no red flags (no banned words, no
    AI phrasing, no timeline/title/level issues), skip to step 7
    (Build + verify). Never review for the sake of reviewing.
+   **Mechanical rules check (v2.12.5):** before any review runs,
+   `python3 resume_rules_check.py --pdf <draft>.pdf --jd JD.md` must
+   report zero Section 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
+   failures (resume rules in `skills/jd-resume-review-loop/SKILL.md`,
+   enforced by one-way hashed term lists). Section 1, 2, 5, 6, 7, 8,
+   9, 10, 11, 12, 13, 14 failures block the build; Section 3/4/15
+   items are flags that go to the reviewers. The check runs again on
+   the final PDF — a packet with an unrun or failing checker step is
+   incomplete.
 4. **Parallel reviews (standard mode).** Reviews A–F run IN PARALLEL on
    Draft 1 — never one after another:
    - **A — ATS recruiter.** Keyword coverage must-have by must-have,
@@ -570,10 +579,15 @@ score is >= 8.5 with no hard fails.
      Score out of 10.
    - **E — HR red-flag screen.** Timeline gaps, title-scope
      consistency, level fit, verification risk. Score out of 10.
-   - **F — AI-voice detector.** Scans the banned-word list and AI
-     phrasings (em dashes, "not only/but also", triple parallelisms,
-     "furthermore", uniform bullet rhythm, hedged claims like "helped
-     with") and rewrites anything that reads machine-generated. Any
+   - **F — AI-voice detector.** Scans for AI phrasings (em dashes,
+     "not only/but also", triple parallelisms, transitional filler
+     openers, uniform bullet rhythm, hedged claims) and rewrites
+     anything that reads machine-generated. The banned-word scan
+     itself is mechanical since v2.12.5: `resume_rules_check.py`
+     runs before the reviews and its Section 1, 2, 5, 6, 7, 8, 9, 10,
+     11, 12, 13, 14 failures are fixed first; Review F still owns the
+     judgment the script cannot make (voice, rhythm, hedged claims).
+     Any
      AI-sounding phrase, em dash, triple parallelism, or hedged fluff
      FAILS the application — the flagged lines must be rewritten in
      plain human writing before submit, no exceptions. Score out of 10.
@@ -615,16 +629,11 @@ plus the onboarding answers — and in plain human writing:
    under the non-blocking park-and-continue rule (record the exact
    question and the packet state in Drive, move to the next keeper) —
    never invent a story, a metric, or a skill to fill the box.
-2. **No AI bluff words.** No buzzwords from the ban list
-   (`Resume_Section_Spec.md`: leverage, seamless, robust, streamline,
-   spearhead, empower, holistic, synergy, utilize, foster, pivotal,
-   harness, world-class, best-in-class, state-of-the-art, cutting-edge,
-   passionate, results-driven, proven track record, next-gen,
-   game-changing, bleeding-edge, "responsible for"), no em dashes, no
-   semicolons in body text, no smart quotes, no filler phrases ("in order
-   to", "it is worth noting that", "at the end of the day", "the ability
-   to"), no hedged filler ("helped with", "was involved in"). Short
-   sentences, plain words, straight quotes only when truly needed.
+2. **No AI bluff words.** No buzzwords from the ban list (enforced
+   mechanically by `resume_rules_check.py`; the list lives outside
+   this repo), no em dashes, no semicolons in body text, no smart
+   quotes, no filler phrases, no hedged filler. Short sentences,
+   plain words, straight quotes only when truly needed.
    Any AI-sounding phrase, em dash, triple parallelism, or hedged
    fluff FAILS the application — the answer must be rewritten in plain
    human writing before submit, no exceptions.
@@ -645,6 +654,10 @@ Base resume (uploaded once, kept private)
   -> extracted profile: roles, employers, dates, skills
   -> job search matched to those roles
   -> per job: JD -> content rewrite (honesty rules, no fabrication)
+            -> resume_rules_check.py on Draft 1 (resume rules,
+               Sections 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
+               failures block, Section 3/4/15 flags go to the
+               reviewers)
             -> fast-apply review: early exit if Draft 1 covers 90%+ of
                top-10 JD keywords with no red flags; otherwise six
                reviewers IN PARALLEL (ATS, hiring manager, peer engineer,
@@ -669,7 +682,7 @@ Why it is built this way:
 
 - **Content and layout are separated.** `Resume_Section_Spec.md` governs
   *what* to write (8 fixed sections, bullet template, ban list: plain hyphens
-  only, no em dashes, no buzzwords like leverage/seamless/robust).
+  only, no em dashes, no AI bluff words).
   `build_resume.js` governs *how it looks*. Muse edits strings, never
   sizes or spacing.
 - **Rewritten text reflows lines**, so a longer bullet pushes every section

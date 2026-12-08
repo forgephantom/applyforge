@@ -4,6 +4,23 @@ All notable changes to ApplyForge. Versions follow semver: `vMAJOR.MINOR.PATCH`.
 
 ---
 
+## v2.12.5 — 2026-12-08
+
+Rule text is out of the repo: the checker now enforces the resume rules via one-way hashed term lists. No rule text is stored in the repo.
+
+### Changed
+- **Rule text removed from the repo.** The strong-verb lists and the resume-rule term lists no longer appear in plaintext anywhere in the repo — not in the checker, not in the skill docs, not in the README, the run instructions, the section spec, the review-context builder, or the changelog. The plaintext rules live only in a local file outside the repo.
+- **`resume_rules_hashes.json` (new).** SHA-256 hex digests of the rule terms (generic keys only: section numbers and group ids). The file contains digests only — no words.
+- **`resume_rules_check.py` rewritten (hashed).** Same CLI (`--pdf`/`--text`, `--jd`, `--out`) and same reporting (hits by section number with line numbers; Sections 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 are failures, exit 1; Section 3/4/15 items are flags, exit 0). It loads the hash JSON and checks by hashing resume words and phrases. The checker never prints a matched term — a hit reports only the section number, the line number, and the resume's own line text — and the JSON report carries no term field. Section 4 punctuation/symbol checks are character checks. The ALL-CAPS check uses a generic standard-abbreviation whitelist.
+- **Skill docs purged (`skills/jd-resume-review-loop/SKILL.md`, `README.md`, `HOW_TO_RUN_MUSE.md`, `Resume_Section_Spec.md`).** The verb lists and rule lists are replaced with a generic description: the rules are enforced mechanically by the hashed checker; the rule text lives outside the repo and is never stored here. Step 2.5 keeps its place (mechanical check on Draft 1 and the final PDF) but names no words. Review F still defers the banned-word scan to the script.
+- **`review_context.py`.** The AI-voice reviewer brief no longer carries a word list; the banned-word scan is mechanical (Step 2.5) and Review F owns only the judgment the script cannot make.
+- **History purged.** The v2.12.4 commit (which contained the rule text in plaintext) was removed from history; this release is a single commit on top of v2.12.3.
+
+### Tests
+- Amazon Data Center Capacity Planning TIPM packet (current PDF, not modified by this release): 0 failures, 7 flags — keyword `aws` in 4 bullets, `capacity` in 4, `analysis` in 4; 3 bullets without a number; 1 absolute claim (attested zero Sev-1 escalations, verify-measured-and-true flag). Exit 0. Identical to the v2.12.4 plaintext checker's output on the same packet.
+- Negative test (ephemeral, in /tmp, never committed): a crafted text with banned items across Sections 1, 2, 5, 6, 8, 9, 13, 14 reported 12 failures, exit 1. The context exemptions were verified separately: a number-gated term with a number passes, a capitalised tool name passes, a JD-used phrase exempts the single-word hit, and a machine-learning phrase passes.
+- Leak grep over the entire repo (all tracked files, excluding `.git`) for the most distinctive rule words and phrases: zero matches. Identity grep on the changed files: clean.
+
 ## v2.12.3 — 2026-12-08
 
 Drive mirroring is instant by construction: one verified command replaces the manual multi-step mirror.

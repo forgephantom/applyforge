@@ -127,7 +127,7 @@ Rules:
   with a space on each side. Never use pipes, dashes, commas, or semicolons as the
   separator here.
 - Each phrase is a role or discipline label, not a sentence and not an adjective
-  string. "Senior Data Engineer" is a phrase; "Passionate about data" is not.
+  string.
 - The first phrase must be the primary role targeted by the job description (or by
   the person's main current role if no JD is provided). The second and third
   phrases add scope or specialty that the person's real experience genuinely
@@ -210,10 +210,9 @@ Rules:
 - The word "years" gets a real number in front of it, calculated from employment
   dates, followed by `+`. `6+ years` if the total is between 6.0 and 6.99, and so
   on. Never round up.
-- Do not start the summary with "I am" or "A" (as in "A results-driven engineer").
-  Start with the role title itself: "Platform Engineer with...", "Senior
-  Data Engineer with...".
-- No buzzwords (see `skills/jd-resume-review-loop/SKILL.md`, Writing style banned list).
+- Do not start the summary with "I am" or "A". Start with the role title
+  itself: "Platform Engineer with...", "Senior Data Engineer with...".
+- No buzzwords (see `skills/jd-resume-review-loop/SKILL.md`, Resume rules).
 
 What to write: one paragraph of 4 to 6 sentences following the fixed content
 order above, with a real metric from the resume in sentence 2.
@@ -573,15 +572,14 @@ any section:
 - Emoji or other symbol characters (★, →, ✓, ✅, 🚀). The only allowed special
   characters are the bullet separator `•` in the subtitle and contact line, and
   plain bullet points in bulleted lists.
-- Buzzwords: leverage, seamless, robust, streamline, spearhead, empower, holistic,
-  synergy, utilize, foster, pivotal, harness, world-class, best-in-class,
-  state-of-the-art, cutting-edge, dynamic (as a filler adjective, not "Dynatrace"),
-  passionate, results-driven, proven track record, wide range of, next-gen,
-  game-changing, bleeding-edge, "responsible for."
-- "Shipped" or "ships/shipping" as a delivery verb. Use built, deployed,
-  delivered, developed, released.
-- Filler phrases: "in order to," "it is worth noting that," "at the end of the
-  day," "the ability to."
+- Buzzwords and AI bluff words: none. The ban list is enforced mechanically
+  by `resume_rules_check.py` (one-way hashed term lists); the list itself
+  lives outside this repo and is never stored here. If a word reads like
+  machine-generated filler, cut it.
+- Delivery verbs come from the strong-verb lists enforced by the checker;
+  prefer a verb that states what was actually delivered.
+- Filler phrases: none. The checker enforces the filler-phrase list; cut
+  any phrase that adds words without meaning.
 - Fabricated tools, metrics, dates, titles, employers, degrees, or certifications.
 
 ---
