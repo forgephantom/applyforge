@@ -4,6 +4,23 @@ All notable changes to ApplyForge. Versions follow semver: `vMAJOR.MINOR.PATCH`.
 
 ---
 
+## v2.12.3 — 2026-12-08
+
+Drive mirroring is instant by construction: one verified command replaces the manual multi-step mirror.
+
+### Changed
+- **Lag source found: the mirror was prose, not code.** The repo described Drive mirroring as "instant" but shipped no executable mirror path — agents mirrored one file at a time by hand with no check that anything landed, so the Drive side lagged whenever a run was slow or skipped a step.
+- **Folder lookup by exact name search (`mirror_packet.py`).** The Drive list API caps at one page (100 entries) and the CLI strips the page token, so listing all children and filtering locally misses folders past the cut. The first version of the script did exactly that and created a duplicate Tesla folder during testing; the duplicate was deleted and the resolver now searches by exact folder name, failing loudly if duplicates exist. A listing that hits the 100-entry cap refuses to act rather than working from a truncated list.
+
+### Added
+- **`mirror_packet.py` (new).** One command mirrors the full packet (resume PDF + DOCX + JD.md + APPLICATION_FORM.md + ats_score.json + top10.json) in the same step as the build finishing and again at submission confirmation. Uploads run in parallel (default 4 workers, one retry each); files already in the Drive folder are updated in place by file ID, so no duplicates are ever created. The step is not done until a verification read-back lists the Drive folder and confirms every file present with a matching md5 checksum — a missing or mismatched file fails loudly (exit 1, exact file named). `--tracker-row '{...}'` inserts the tracker row in the same invocation, dup-checked with the modifiedTime race guard. `--verify-only` re-checks a folder without uploading anything and is read-only (never creates folders).
+- **Skill wording (`skills/jd-resume-review-loop/SKILL.md`).** Instant Drive mirror rule: run `mirror_packet.py` in the same step as the build and again at submission, exit 0 required, tracker row in the same step. README instant-update section and HOW_TO_RUN_MUSE.md updated to name the script.
+
+### Tests
+- Tesla Diagnostics packet re-mirrored to the original Drive folder (id 1tQr28K5Uw69gLftTjGw9xp1zHfR4ZtTE): 6/6 files updated in place, md5 match, 18.8s total (parallel; sequential would be ~45s). Folder still holds exactly 6 files; a single Tesla company folder remains.
+- Negative test: `--verify-only` against an empty folder failed loudly naming all 6 missing files, exit 1. Positive `--verify-only` on the Tesla folder passed 6/6 in 3.0s.
+- Tracker end-to-end: `--tracker-row` for the already-submitted Tesla req 273968 correctly refused ("duplicate row already exists"), tracker still 515 rows with exactly one Tesla 273968 row, modifiedTime unchanged.
+
 ## v2.12.2 — 2026-12-08
 
 100% JD skill coverage in BOTH the Skills section and the work-experience bullets, enforced by construction — plus a token-efficient review loop.

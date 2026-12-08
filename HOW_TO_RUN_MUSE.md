@@ -54,7 +54,8 @@ pinned toolchain, PDF conversion, and layout verification on its own.
 - **Apply + record.** Muse fills the application from your verified facts
   (uploading the PDF resume only — never the DOCX),
   submits automatically, no approval step, and files the full packet
-  to Drive instantly, the moment each piece exists. Filed pieces stay
+  to Drive instantly with `mirror_packet.py` (parallel upload, md5
+  verification, exit 0 required), the moment each piece exists. Filed pieces stay
   even if the application is later parked — nothing prepared is removed.
 - **Daily report.** Roles submitted, JD coverage %, honestly omitted items,
   and every claim you should be ready to defend in an interview.

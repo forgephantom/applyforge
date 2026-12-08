@@ -282,6 +282,8 @@ the packet is mirrored to the Drive folder, in the same step. There is no
 the application lands. A submission is not complete until the sheet row
 and the Drive mirror both exist.
 
+The mirror is one command, `mirror_packet.py` (repo root): `python3 mirror_packet.py --packet <role folder> --company <Company> --role-folder <YYYY-MM-DD>_<Role-Slug> [--tracker-row '{...}']`. It uploads the full packet in parallel, updates existing files in place by Drive file ID (no duplicates), then lists the Drive folder back and verifies every file by md5. The step is not done until it exits 0; a missing or mismatched file fails loudly with the exact file named. Folder lookup is by exact Drive name search, because the Drive list API caps at one page and listing-and-filtering can miss folders and create duplicates.
+
 ### Agent-agnostic rules
 
 The rules in this repo live in the repo itself, not in any one app — any AI
